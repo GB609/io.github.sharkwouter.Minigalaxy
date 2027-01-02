@@ -1,0 +1,69 @@
+{
+    "name": "libs",
+    "buildsystem": "simple",
+    "build-commands": [],
+    "modules": [
+        {
+            "name": "freeglut",
+            "build-options": {
+                "cflags": "-fcommon"
+            },
+            "buildsystem": "cmake-ninja",
+            "sources": [
+                {
+                    "type": "archive",
+                    "url": "https://github.com/freeglut/freeglut/releases/download/v3.8.0/freeglut-3.8.0.tar.gz",
+                    "sha256": "674dcaff25010e09e450aec458b8870d9e98c46f99538db457ab659b321d9989"
+                }
+            ]
+        },
+        {
+            "name": "libcaca",
+            "config-opts": [
+                "--disable-doc",
+                "--disable-python",
+                "--disable-ruby",
+                "--disable-static"
+            ],
+            "sources": [
+                {
+                    "type": "archive",
+                    "url": "http://caca.zoy.org/files/libcaca/libcaca-0.99.beta19.tar.gz",
+                    "sha256": "128b467c4ed03264c187405172a4e83049342cc8cc2f655f53a2d0ee9d3772f4"
+                }
+            ]
+        },
+        {
+            "name": "libbsd",
+            "sources": [
+                {
+                    "type": "archive",
+                    "url": "https://libbsd.freedesktop.org/releases/libbsd-0.12.2.tar.xz",
+                    "sha256": "b88cc9163d0c652aaf39a99991d974ddba1c3a9711db8f1b5838af2a14731014"
+                }
+            ],
+            "modules": [
+                {
+                    "name": "libmd",
+                    "sources": [
+                        {
+                            "type": "archive",
+                            "url": "https://libbsd.freedesktop.org/releases/libmd-1.1.0.tar.xz",
+                            "sha256": "1bd6aa42275313af3141c7cf2e5b964e8b1fd488025caf2f971f43b00776b332"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "xrandr",
+            "sources": [
+                {
+                    "type": "archive",
+                    "url": "https://xorg.freedesktop.org/archive/individual/app/xrandr-1.5.3.tar.xz",
+                    "sha256": "f8dd7566adb74147fab9964680b6bbadee87cf406a7fcff51718a5e6949b841c"
+                }
+            ]
+        }
+    ]
+}

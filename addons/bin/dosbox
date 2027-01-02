@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+if which flatpak-spawn &>/dev/null; then
+  # take all env vars, which were not present in the parent: they have been added by MG
+  env_diff=()
+  while read -r; do
+    env_diff+=("--env=${REPLY#> }")
+  done < diff <(env -i --env0-from=/proc/$PPID/environ | sort) <(env | sort) | grep -E '^>'
+
+  myself=$(<"${BASH_SOURCE[0]}")
+  exec flatpak-spawn --host "${env_diff[@]}" bash "$@" <<<"$myself"
+fi
+
+if flatpak-info io.github.dosbox-staging &>/dev/null; then
+  exec flatpak run io.github.dosbox-staging "$@"
+elif which dosbox &>/dev/null; then
+  exec dosbox "$@"
+fi
+
+echo "No dosbox installation found" >&2
+exit 1

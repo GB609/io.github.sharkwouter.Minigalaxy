@@ -1,48 +1,57 @@
 app-id: io.github.sharkwouter.Minigalaxy
 runtime: org.gnome.Platform
-runtime-version: &runtime-version '48'
+runtime-version: &runtime-version '51'
 sdk: org.gnome.Sdk
-sdk-extensions:
-  - org.gnome.Sdk.Compat.i386
-  - org.freedesktop.Sdk.Extension.toolchain-i386
+#sdk-extensions:
+#  - org.gnome.Sdk.Compat
+#  - org.freedesktop.Sdk.Extension.toolchain
 base: org.winehq.Wine
-base-version: stable-24.08
-cleanup:
-  - /*/cmake
-  - /*/pkgconfig
-  - /include
-  - /lib*/*.a
-  - /lib*/*.la
-  - /man
-  - /share/doc
-  - /share/man
-cleanup-commands:
-  - mkdir -p ${FLATPAK_DEST}/lib{,32}/
+base-version: stable-26.08
+#cleanup:
+#  - /*/cmake
+#  - /*/pkgconfig
+#  - /include
+#  - /lib*/*.a
+#  - /lib*/*.la
+#  - /man
+#  - /share/doc
+#  - /share/man
+#cleanup-commands:
+#  - mkdir -p ${FLATPAK_DEST}/lib{,32}/
 inherit-extensions:
-  - org.freedesktop.Platform.Compat.i386
-  - org.freedesktop.Platform.ffmpeg_full.i386
-  - org.freedesktop.Platform.ffmpeg-full
-  - org.freedesktop.Platform.GL32
+#  - org.freedesktop.Platform.Compat.i386
+#  - org.freedesktop.Platform.ffmpeg_full.i386
+#  - org.freedesktop.Platform.ffmpeg-full
+#  - org.freedesktop.Platform.GL32
   - org.winehq.Wine.gecko
   - org.winehq.Wine.mono
   #- org.freedesktop.Platform.VAAPI.Intel.i386  - not compatible with org.gnome.Platform.Compat.i386 23.08 or higher
-add-extensions:
-  org.gnome.Platform.Compat.i386:
-    directory: lib/i386-linux-gnu
-    version: *runtime-version
+#add-extensions:
+#  org.gnome.Platform.Compat.i386:
+#    directory: lib/i386-linux-gnu
+#    version: *runtime-version
 
-  org.gnome.Platform.Compat.i386.Debug:
-    directory: lib/debug/lib/i386-linux-gnu
-    version: *runtime-version
-    no-autodownload: true
+#  org.gnome.Platform.Compat.i386.Debug:
+#    directory: lib/debug/lib/i386-linux-gnu
+#    version: *runtime-version
+#    no-autodownload: true
 
 command: minigalaxy
 
+#add-extensions:
+#  io.github.dosbox-staging:
+#    directory: tools/dosbox
+#    version: 'master'
+
+cleanup-commands:
+#  - mkdir -p ${FLATPAK_DEST}/tools
+  - mkdir -p ${FLATPAK_DEST}/lib
+
 finish-args:
-  - --allow=multiarch
+  - --allow=multiarch  # even Wow64 wine needs this or flatpak will block 32-bit syscalls on sandbox level
   - --device=all
-  - --env=GST_PLUGIN_SYSTEM_PATH=/app/lib32/gstreamer-1.0:/app/lib/gstreamer-1.0:/usr/lib/i386-linux-gnu/gstreamer-1.0:/usr/lib/x86_64-linux-gnu/gstreamer-1.0
-  - --env=WINEDLLPATH=/app/dlls/lib32:/app/dlls/lib:/app/lib32/wine/wined3d:/app/lib/wine/wined3d
+  - --env=GST_PLUGIN_SYSTEM_PATH=/app/lib/gstreamer-1.0:/usr/lib/x86_64-linux-gnu/gstreamer-1.0
+  - --env=WINEDLLPATH=/app/dlls/lib:/app/lib/wine/wined3d
   - --env=WINEESYNC=1
   - --env=WINEFSYNC=1
   - --filesystem=~/GOG Games:create
@@ -51,9 +60,24 @@ finish-args:
   - --share=network
   - --socket=pulseaudio
   - --socket=wayland
-  - --socket=x11
+  - --socket=fallback-x11
+  - --talk-name=org.freedesktop.Flatpak
+  - --system-talk-name=org.freedesktop.Flatpak
+  - --talk-name=org.freedesktop.portal.Notification
+  - --system-talk-name=org.freedesktop.portal.Notification
 
 modules:
+#  - name: PERL-XML
+#    buildsystem: simple
+#    build-commands:
+#      - pwd
+#      - ls -la
+#      - cpan .
+#    sources:
+#      - type: archive
+#        url: https://cpan.metacpan.org/authors/id/T/TO/TODDR/XML-Parser-2.61.tar.gz
+#        sha256: d9ff14ec95b1437c28e98767a5999d294f5e37f07447b72c0932d30ab1e74311
+    
   - name: minigalaxy
     buildsystem: simple
     build-commands:
@@ -67,62 +91,71 @@ modules:
           project-id: 292418
           url-template: https://github.com/sharkwouter/minigalaxy/archive/$version.tar.gz
 
-  - name: innoextract
-    buildsystem: cmake-ninja
+  - name: third-party-interfaces
+    buildsystem: simple
+    build-commands:
+      - install ./* /app/bin/
     sources:
-      - type: git
-        url: https://github.com/dscharrer/innoextract.git
-        tag: '1.9'
-        commit: 81fd9b95b76ee5115ce116bfdbc3bc6b887b809d
-        x-checker-data:
-          type: git
-          tag-pattern: ^([\d.]+)$
+      - type: dir
+        path: addons/bin
+
+#  - name: innoextract
+#    buildsystem: cmake-ninja
+#    sources:
+#      - type: git
+#        url: https://github.com/dscharrer/innoextract.git
+#        tag: '1.9'
+#        commit: 81fd9b95b76ee5115ce116bfdbc3bc6b887b809d
+#        x-checker-data:
+#          type: git
+#          tag-pattern: ^([\d.]+)$
       # Fix build with boost 1.85
       # https://github.com/dscharrer/innoextract/commit/264c2fe6b84f90f6290c670e5f676660ec7b2387
-      - type: patch
-        path: patches/264c2fe6b84f90f6290c670e5f676660ec7b2387.patch
-    modules:
-      - name: boost
-        buildsystem: simple
-        build-commands:
-          - ./bootstrap.sh --prefix=$FLATPAK_DEST --with-libraries=filesystem,iostreams,date_time,system,program_options
-          - ./b2 -j$FLATPAK_BUILDER_N_JOBS install variant=release cxxstd=17 --layout=system
-        sources:
-          - type: archive
-            url: https://archives.boost.io/release/1.87.0/source/boost_1_87_0.tar.bz2
-            sha256: af57be25cb4c4f4b413ed692fe378affb4352ea50fbe294a11ef548f4d527d89
-            x-checker-data:
-              type: html
-              url: https://www.boost.org/feed/downloads.rss
-              version-pattern: <link>https://www.boost.org/users/history/version_([\d_]+).html</link>
-              url-template: https://archives.boost.io/release/release/$version0.$version2.$version4/source/boost_$version.tar.bz2
+#      - type: patch
+#        path: patches/264c2fe6b84f90f6290c670e5f676660ec7b2387.patch
+#    modules:
+#      - name: boost
+#        buildsystem: simple
+#        build-commands:
+#          - ./bootstrap.sh --prefix=$FLATPAK_DEST --with-libraries=filesystem,iostreams,date_time,system,program_options
+#          - ./b2 -j$FLATPAK_BUILDER_N_JOBS install variant=release cxxstd=17 --layout=system
+#        sources:
+#          - type: archive
+#            url: https://archives.boost.io/release/1.87.0/source/boost_1_87_0.tar.bz2
+#            sha256: af57be25cb4c4f4b413ed692fe378affb4352ea50fbe294a11ef548f4d527d89
+#            x-checker-data:
+#              type: html
+#              url: https://www.boost.org/feed/downloads.rss
+#              version-pattern: <link>https://www.boost.org/users/history/version_([\d_]+).html</link>
+#              url-template: https://archives.boost.io/release/release/$version0.$version2.$version4/source/boost_$version.tar.bz2
 
-      - name: zenity
-        buildsystem: meson
-        sources:
-          - type: archive
-            url: https://download.gnome.org/sources/zenity/4.1/zenity-4.1.90.tar.xz
-            sha256: bf3679c6205ff48dcebd1e1dff3a3a4a6a0b3a53e1cbc3b098a9ec0b62bd7236
+#       Zenity is already part of the base runtime
+#      - name: zenity
+#        buildsystem: meson
+#        sources:
+#          - type: archive
+#            url: https://download.gnome.org/sources/zenity/4.1/zenity-4.1.90.tar.xz
+#            sha256: bf3679c6205ff48dcebd1e1dff3a3a4a6a0b3a53e1cbc3b098a9ec0b62bd7236
 
   - name: bundle-setup
     buildsystem: simple
     build-commands:
       - mkdir -p /app{,/lib/debug}/lib/i386-linux-gnu
-      - install -D -m 0644 ld.so.conf -t /app/etc
-    sources:
-      - type: file
-        path: ld.so.conf
+#      - install -D -m 0644 ld.so.conf -t /app/etc
+#    sources:
+#      - type: file
+#        path: ld.so.conf
 
   # Must have libraries for most old games.
   # WARNING: Use right build order here.
-  - generated/shared-modules.json
-  - generated/libs.json
-  - generated/pypi-dependencies.json
+  - modules/shared-modules.json
+  - modules/libs.json
+  - modules/pypi-dependencies.json
 
   # Addons
   #   * DOSBox Staging.  DOS/x86 emulator focusing on ease of use.
-  - addons/dosbox-staging.json
+#  - addons/dosbox-staging.json
   #   * ScummVM.  A program which allows you to run certain classic graphical
   #     adventure and role-playing games, provided you already have their data
   #     files.
-  - addons/scummvm.json
+#  - addons/scummvm.json
